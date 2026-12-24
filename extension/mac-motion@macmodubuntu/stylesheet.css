@@ -54,3 +54,54 @@
 .mm-glass { background-color: #242426; }
 .mm-spot-mode.mm-glass:hover, .mm-note-clear.mm-glass:hover { background-color: #3a3a3c; }
 .mm-spot-mode.mm-glass:checked { background-color: #48484a; }
+
+/* A Mac puts no plate behind the active app in the dock, or the one under the pointer; pressing one shows
+   a faint one. This is here because the dock's own style sheet beats a theme's. */
+#dashtodockContainer #dash .dash-item-container .overview-tile .overview-icon,
+#dashtodockContainer #dash .dash-item-container .overview-tile.focused .overview-icon,
+#dashtodockContainer #dash .dash-item-container .overview-tile:hover .overview-icon,
+#dashtodockContainer #dash .dash-item-container .show-apps .overview-icon,
+#dashtodockContainer #dash .dash-item-container .show-apps:hover .overview-icon { background-color: transparent !important; }
+#dashtodockContainer #dash .dash-item-container .overview-tile:active .overview-icon,
+#dashtodockContainer #dash .dash-item-container .show-apps:active .overview-icon { background-color: rgba(255,255,255,0.14) !important; }
+
+/* The pane behind Finder's window. */
+.mm-window { border-radius: 26px; }
+.mm-window-full { border-radius: 0; }
+.mm-window-moving { background-color: rgba(36,36,38,0.9); }
+
+/* Widgets: the plate, the words in them (see widgetKit.js), and the panels to choose and edit them. */
+.mm-plate { padding: 0; box-shadow: 0 6px 22px rgba(0,0,0,0.28); }
+.mm-shade { border-radius: 26px; background-color: rgba(18,18,20,0.34); }
+.mm-w-number { font-size: 42px; font-weight: 300; color: #fff; }
+.mm-w-big { font-size: 24px; font-weight: 600; color: #fff; }
+.mm-w-title { font-size: 15px; font-weight: 600; color: #fff; }
+.mm-w-body { font-size: 13px; font-weight: 500; color: #fff; }
+.mm-w-note { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.68); }
+.mm-w-small { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.62); }
+.mm-w-heading { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.68); }
+.mm-w-button { color: #fff; }
+.mm-w-button:hover { background-color: rgba(255,255,255,0.14); }
+.mm-w-button:active { background-color: rgba(255,255,255,0.24); }
+.mm-drop { border-radius: 26px; border: 2px solid rgba(255,255,255,0.7); background-color: rgba(255,255,255,0.14); }
+.mm-badge { border-radius: 13px; background-color: #d1d1d6; color: #1c1c1e; box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.mm-badge:hover { background-color: #fff; }
+
+.mm-gallery-name { border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 500; color: #fff; }
+.mm-gallery-name:hover { background-color: rgba(255,255,255,0.08); }
+.mm-gallery-name:checked { background-color: rgba(255,255,255,0.18); }
+.mm-gallery-text { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.7); }
+.mm-gallery-label { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.8); }
+.mm-gallery-add { border-radius: 26px; }
+.mm-gallery-add:hover { background-color: rgba(255,255,255,0.09); }
+.mm-gallery-add:active { background-color: rgba(255,255,255,0.18); }
+.mm-gallery-done { border-radius: 12px; font-size: 13px; font-weight: 600; color: #fff; background-color: rgba(255,255,255,0.16); }
+.mm-gallery-done:hover, .mm-gallery-done:focus { background-color: rgba(255,255,255,0.24); }
+.mm-editor { border-radius: 26px; padding: 18px; border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 24px 70px rgba(0,0,0,0.45); }
+.mm-editor-entry { border-radius: 10px; padding: 8px 11px; font-size: 13px; color: #fff; background-color: rgba(255,255,255,0.12); border: none; box-shadow: none; }
+.mm-editor-entry:focus { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35); }
+.mm-choice { border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 500; color: #fff; background-color: rgba(255,255,255,0.09); }
+.mm-choice:hover, .mm-choice:focus { background-color: rgba(255,255,255,0.16); }
+.mm-choice:checked { background-color: #0a84ff; }
+.mm-city { border-radius: 9px; padding: 6px 11px; font-size: 13px; color: #fff; }
+.mm-city:hover, .mm-city:focus { background-color: rgba(255,255,255,0.14); }

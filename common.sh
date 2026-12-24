@@ -3,8 +3,6 @@ state=$HOME/.local/share/macmodubuntu           # what was there before, so unin
 extensions=$HOME/.local/share/gnome-shell/extensions
 icons=$HOME/.local/share/icons
 motion=mac-motion@macmodubuntu
-glass=/org/gnome/shell/extensions/blur-my-shell
-dock=/org/gnome/shell/extensions/dash-to-dock
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 stop() { printf '%s\n' "$*" >&2; exit 1; }

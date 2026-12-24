@@ -3,3 +3,13 @@
 .sidebar-pane:dir(rtl), .content-pane .sidebar-pane:dir(rtl), .sidebar-pane .content-pane:dir(rtl) { margin: 8px 8px 8px 0; }
 popover > contents { border-radius: 14px; padding: 5px; }
 popover.menu modelbutton, popover > contents listview > row, popover > contents list > row { border-radius: 9px; }
+
+/* Finder is see-through. The glass behind it, or a solid pane in Power Saver, comes from the Mac Motion
+   extension (windowGlass.js). */
+window.nautilus-window.background, window.nautilus-window.background:backdrop { background-color: color-mix(in srgb, @window_bg_color 38%, transparent); }
+.nautilus-window .content-pane, .nautilus-window .content-pane:backdrop { background-color: color-mix(in srgb, @view_bg_color 45%, transparent); }
+.nautilus-window .sidebar-pane, .nautilus-window .sidebar-pane:backdrop { background-color: rgba(255, 255, 255, 0.05); }
+.nautilus-window .content-pane .view, .nautilus-window .content-pane .view:backdrop,
+.nautilus-window .content-pane scrolledwindow, .nautilus-window .content-pane headerbar,
+.nautilus-window .content-pane headerbar:backdrop { background-color: transparent; }
+.nautilus-window .sidebar-pane placessidebar .navigation-sidebar:not(.view) > row:selected { background-color: rgba(255, 255, 255, 0.14); color: @window_fg_color; }

@@ -24,8 +24,8 @@ const MODES = [
 ];
 
 export class Spotlight extends Overlay {
-    /** actions: [title, icon, run] commands that belong to the rest of the extension. */
-    constructor(actions = []) {
+    /** actions(): [title, icon, run] commands that belong to the rest of the extension. */
+    constructor(actions = () => []) {
         super();
         this._actions = actions;
     }
@@ -78,13 +78,13 @@ export class Spotlight extends Overlay {
     // --- drawing -----------------------------------------------------------------------------
 
     _build() {
-        this._createLayer();
+        this._createLayer(null, Main.layoutManager.currentMonitor);     // the one with the pointer
         this.actor.set_pivot_point(0.5, 0.3);
         this._mode = null;
         this._items = [];
         this._selected = 0;
         this._apps = Lookups.apps();
-        this._commands = Lookups.commands(this._actions);
+        this._commands = Lookups.commands(this._actions());
         this._pages = Lookups.settingsPages();
 
         this._panel = new St.Widget({style_class: `mm-spot ${GLASS}`, reactive: true, clip_to_allocation: true});

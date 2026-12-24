@@ -5,5 +5,65 @@
       <default>['&lt;Super&gt;space']</default>
       <summary>Open search</summary>
     </key>
+    <key name="quit-app" type="as">
+      <default>['&lt;Super&gt;q']</default>
+      <summary>Quit the app in front</summary>
+    </key>
+    <key name="hide-app" type="as">
+      <default>['&lt;Super&gt;h']</default>
+      <summary>Hide every window of the app in front</summary>
+    </key>
+    <key name="control-center" type="b">
+      <default>true</default>
+      <summary>Control center motion</summary>
+    </key>
+    <key name="notification-center" type="b">
+      <default>true</default>
+      <summary>Notification center and the clock at the right</summary>
+    </key>
+    <key name="banners" type="b">
+      <default>true</default>
+      <summary>Notification banners slide in from the right</summary>
+    </key>
+    <key name="mission-control" type="b">
+      <default>true</default>
+      <summary>Mission Control, App Exposé, Show Desktop and their touchpad gestures</summary>
+    </key>
+    <key name="desktops" type="b">
+      <default>true</default>
+      <summary>Mac motion between desktops</summary>
+    </key>
+    <key name="apps-panel" type="b">
+      <default>true</default>
+      <summary>Apps panel instead of the app grid</summary>
+    </key>
+    <key name="dock-hop" type="b">
+      <default>true</default>
+      <summary>Dock icons hop while an app opens</summary>
+    </key>
+    <key name="genie" type="b">
+      <default>true</default>
+      <summary>Genie effect when a window is minimized</summary>
+    </key>
+    <key name="search" type="b">
+      <default>true</default>
+      <summary>Search panel and its button in the top bar</summary>
+    </key>
+    <key name="finder-glass" type="b">
+      <default>true</default>
+      <summary>Finder windows are glass, not solid</summary>
+    </key>
+    <key name="widgets" type="b">
+      <default>true</default>
+      <summary>Widgets on the desktop</summary>
+    </key>
+    <key name="desktop-widgets" type="s">
+      <default>''</default>
+      <summary>The widgets on the desktop, as JSON; empty for the starting set</summary>
+    </key>
+    <key name="edit-widgets" type="b">
+      <default>false</default>
+      <summary>Set to true to open the widget gallery; it goes back to false by itself</summary>
+    </key>
   </schema>
 </schemalist>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 16.933 16.933">
+<!-- The ghost is from the MacTahoe icon theme (GPL-3.0), on one plain plate instead of a double frame. -->
+<defs><linearGradient id="a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a4f8f"/><stop offset="1" stop-color="#16204a"/></linearGradient></defs>
+<rect width="14.817" height="14.817" x="1.058" y="1.058" rx="3.44" fill="url(#a)"/>
+<path transform="translate(8.4665 8.4665) scale(1.72) translate(-5.42 -5.9)" fill="#f4f5fa" d="M5.422 3.257a2.116 2.116 0 0 0-2.116 2.117v2.458c0 .39.32.72.71.717a.7.7 0 0 0 .431-.15.43.43 0 0 1 .539 0 .7.7 0 0 0 .872 0 .43.43 0 0 1 .534-.005c.13.105.299.164.481.154a.71.71 0 0 0 .666-.715V5.374a2.117 2.117 0 0 0-2.117-2.117M4.09 4.581a.27.27 0 0 1 .157.044l.794.53a.265.265 0 0 1 0 .44l-.794.529a.265.265 0 0 1-.366-.073.265.265 0 0 1 .073-.367l.463-.31-.463-.308a.265.265 0 0 1-.073-.367.27.27 0 0 1 .209-.118m1.863.53h.793a.265.265 0 0 1 .265.264.265.265 0 0 1-.265.264h-.793a.265.265 0 0 1-.265-.264.265.265 0 0 1 .265-.265"/>
+</svg>

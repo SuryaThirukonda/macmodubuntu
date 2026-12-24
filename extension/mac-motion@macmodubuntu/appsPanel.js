@@ -10,6 +10,12 @@ const PANEL = {width: 800, height: 560, columns: 7};
 const CELL = {width: 104, height: 112, icon: 64};
 
 export class AppsPanel extends Overlay {
+    /** originX(): where on screen the panel should appear to grow from, or null. */
+    constructor(originX) {
+        super();
+        this._originX = originX;
+    }
+
     enable() {
         this._spring = new Spring({
             onUpdate: v => {
@@ -25,11 +31,10 @@ export class AppsPanel extends Overlay {
         this._destroyLayer();
     }
 
-    /** originX: where on screen the panel should appear to grow from. */
-    open(originX = null) {
+    open() {
         this.isOpen = true;
         if (!this.actor)
-            this._build(originX);
+            this._build(this._originX());
         else
             this._takeInput();
         this._spring.to(1, {response: 0.4, damping: 0.78});
@@ -45,7 +50,7 @@ export class AppsPanel extends Overlay {
     }
 
     _build(originX) {
-        this._createLayer();
+        this._createLayer(null, Main.layoutManager.currentMonitor);
         const {width, height, x} = this._monitor;
         const left = Math.round((width - PANEL.width) / 2);
         const panel = this._panel = new St.Widget({

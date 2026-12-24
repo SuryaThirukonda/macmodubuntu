@@ -1,5 +1,5 @@
-// Dock: an app's icon hops while the app opens. The rest is the Ubuntu Dock as it comes, so badges,
-// dragging, menus and hiding all keep working.
+// Dock: an app's icon hops while the app opens, and a click on the app in front spreads out its windows.
+// The rest is the Ubuntu Dock as it comes, so badges, dragging, menus and hiding all keep working.
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import {AppIcon} from 'resource:///org/gnome/shell/ui/appDisplay.js';
@@ -9,6 +9,7 @@ import {Tween} from './spring.js';
 const HOP_SECONDS = 0.6;
 const HOP_HEIGHT = 0.7;          // of the icon's own height
 const MOST_HOPS = 12;
+const DOCKS = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'];
 
 export class Dock {
     enable() {
@@ -31,11 +32,22 @@ export class Dock {
         [...this._hops.values()].forEach(hop => hop.end());
     }
 
-    /** The dock on the main screen, or null while there is none. */
+    _docks() {
+        return Main.layoutManager._trackedActors.map(entry => entry.actor).filter(a => a?._box && a.dash?._box && a.mapped);
+    }
+
+    /** Makes way for the widget gallery, which takes the dock's place. */
+    fade(out) {
+        this._docks().find(d => d.monitorIndex === Main.layoutManager.primaryIndex)
+            ?.ease({opacity: out ? 0 : 255, duration: 260, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    }
+
+    /** The dock on the display with the pointer, or else on the main one; null while there is none. */
     get actor() {
-        const docks = Main.layoutManager._trackedActors
-            .map(entry => entry.actor).filter(a => a?._box && a.dash?._box && a.mapped);
-        return docks.find(d => d._monitorIndex === Main.layoutManager.primaryIndex) ?? docks[0] ?? null;
+        const docks = this._docks();
+        const {currentMonitor, primaryIndex} = Main.layoutManager;
+        return docks.find(d => d.monitorIndex === currentMonitor.index) ??
+            docks.find(d => d.monitorIndex === primaryIndex) ?? docks[0] ?? null;
     }
 
     /** Middle of the app launcher button, so the Apps panel can grow from it. */
@@ -49,7 +61,7 @@ export class Dock {
         const icon = item?.child.icon?.icon;
         if (!icon?.mapped)
             return null;
-        const {y, height} = Main.layoutManager.primaryMonitor;
+        const {y, height} = Main.layoutManager.monitors[this.actor.monitorIndex] ?? Main.layoutManager.primaryMonitor;
         const [, top] = icon.get_transformed_position();
         return top + icon.height <= y + height ? icon : null;       // not while the dock is tucked away
     }
@@ -85,5 +97,48 @@ export class Dock {
                 this._hop(app, count + 1);
         });
         this._hops.set(app, {end});
+    }
+}
+
+/** A click on the app in front makes the dock spread out that app's windows in GNOME's overview. This
+ *  shows them in Mission Control instead. */
+export class AppWindows {
+    constructor(missionControl) {
+        this._mission = missionControl;
+    }
+
+    enable() {
+        this._active = true;
+        const take = () => this._take().catch(e => console.warn(`Mac Motion, dock: ${e}`));
+        // The dock may start after this.
+        Main.extensionManager.connectObject('extension-state-changed',
+            (_m, extension) => DOCKS.includes(extension.uuid) && take(), this);
+        take();
+    }
+
+    disable() {
+        this._active = false;
+        Main.extensionManager.disconnectObject(this);
+        if (this._class)
+            this._class.prototype.toggle = this._toggle;
+        this._class = null;
+    }
+
+    async _take() {
+        const dock = DOCKS.map(id => Main.extensionManager.lookup(id)).find(e => e?.stateObj);
+        if (!dock)
+            return;
+        const {AppSpread} = await import(dock.dir.get_child('appSpread.js').get_uri());
+        if (!this._active || this._class)
+            return;
+        this._class = AppSpread;
+        this._toggle = AppSpread.prototype.toggle;
+        AppSpread.prototype.toggle = app => {
+            // In front of all windows, a click on an app goes to it, as with any other app in the dock.
+            if (this._mission.isOpen && (!this._mission.app || this._mission.app === app))
+                this._mission.close();
+            else if (app)
+                this._mission.open({app});
+        };
     }
 }

@@ -81,6 +81,12 @@ export class Genie {
     constructor(dock) {
         this._dock = dock;
         this._running = new Map();
+        this._skip = new Set();
+    }
+
+    /** The next time this window hides or comes back, it does so at once. */
+    skip(actor) {
+        this._skip.add(actor);
     }
 
     enable() {
@@ -97,12 +103,16 @@ export class Genie {
             wm.connect('unminimize', (_wm, actor) =>
                 this._run(actor, true, () => wm.completed_unminimize(actor))),
             wm.connect('kill-window-effects', (_wm, actor) => this._running.get(actor)?.()),
-            wm.connect('destroy', (_wm, actor) => this._running.get(actor)?.()),
+            wm.connect('destroy', (_wm, actor) => {
+                this._skip.delete(actor);
+                this._running.get(actor)?.();
+            }),
         ];
     }
 
     disable() {
         [...this._running.values()].forEach(finish => finish());
+        this._skip.clear();
         this._ids.forEach(id => this._wm.disconnect(id));
         this._blocked.forEach(id => GObject.signal_handler_unblock(this._wm, id));
     }
@@ -111,7 +121,8 @@ export class Genie {
         this._running.get(actor)?.();
         const metaWindow = actor.meta_window;
         const [hasIcon, icon] = metaWindow.get_icon_geometry();
-        if (!hasIcon || !TYPES.includes(metaWindow.window_type) || !St.Settings.get().enable_animations) {
+        if (this._skip.delete(actor) || !hasIcon || !TYPES.includes(metaWindow.window_type) || !St.Settings.get().enable_animations ||
+            !Main.wm._shouldAnimate()) {
             completed();
             return;
         }
@@ -130,6 +141,11 @@ export class Genie {
         else
             Main.uiGroup.add_child(layer);
 
+        // Glass can't blur what is behind a bent copy, so Finder's pane is a plain one on the way.
+        const pane = actor.get_children().find(c => c instanceof St.Widget && c.has_style_class_name('mm-window'));
+        const glass = pane?.style_class;
+        pane?.set_style_class_name('mm-window mm-window-moving');
+
         const box = [actor.x - monitor.x, actor.y - monitor.y,
             actor.x - monitor.x + actor.width, actor.y - monitor.y + actor.height];
         const center = icon.x - monitor.x + icon.width / 2;
@@ -146,6 +162,7 @@ export class Genie {
             tween?.stop();
             completed();
             actor.opacity = 255;
+            pane?.set_style_class_name(glass);
             layer.destroy();
         };
         this._running.set(actor, finish);

@@ -8,6 +8,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 // Blur my Shell draws its glass behind anything carrying this class.
 export const GLASS = 'bms-popup-blur-target mm-glass';
 
+/** Set by the gestures: what to do with touchpad movements over a layer that has the input. */
+export const touchpad = {handler: null};
+
 let inFront = null;             // the layer that is open now; opening another closes it
 
 export class Overlay {
@@ -24,9 +27,10 @@ export class Overlay {
             this.open();
     }
 
-    /** Creates the layer above `below` (or on top of everything) and takes the input. */
-    _createLayer(below = null) {
-        const monitor = this._monitor = Main.layoutManager.primaryMonitor;
+    /** Creates the layer above `below` (or on top of everything), on the main display or `area`, and
+     *  takes the input. */
+    _createLayer(below = null, area = Main.layoutManager.primaryMonitor) {
+        const monitor = this._monitor = area;
         this.actor = new St.Widget({
             reactive: true,
             can_focus: true,
@@ -43,6 +47,7 @@ export class Overlay {
             this.close();
             return Clutter.EVENT_STOP;
         });
+        this.actor.connect('event::touchpad', (_a, event) => touchpad.handler?.(event) ?? Clutter.EVENT_PROPAGATE);
         this.actor.connect('key-press-event', (_a, event) => {
             if (event.get_key_symbol() !== Clutter.KEY_Escape)
                 return Clutter.EVENT_PROPAGATE;
@@ -52,12 +57,12 @@ export class Overlay {
         this._takeInput();
     }
 
-    _takeInput(actionMode = Shell.ActionMode.POPUP) {
+    _takeInput(actionMode = Shell.ActionMode.POPUP, holder = this.actor) {
         if (inFront !== this)
             inFront?.close();
         inFront = this;
         if (!this._grab)
-            this._grab = Main.pushModal(this.actor, {actionMode});
+            this._grab = Main.pushModal(holder, {actionMode});
     }
 
     _releaseInput() {

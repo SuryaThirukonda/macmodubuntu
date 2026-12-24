@@ -1,5 +1,4 @@
 // Notification center: separate glass cards sweep in from the right edge, one just after another.
-import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
@@ -12,6 +11,7 @@ import {MprisSource} from 'resource:///org/gnome/shell/ui/mpris.js';
 import {Events, today} from './events.js';
 import {GLASS, Overlay} from './overlay.js';
 import {Spring} from './spring.js';
+import {drawFace} from './widgetKit.js';
 
 const COLUMN = 344;
 const MARGIN = 8;
@@ -20,41 +20,13 @@ const ROOM = 40;            // space left of the cards, for the bounce and the s
 const STAGGER = 0.035;
 const below = gap => `margin-bottom: ${gap}px;`;
 
-function drawClock(area) {
-    const cr = area.get_context();
-    const [w, h] = area.get_surface_size();
-    const r = Math.min(w, h) / 2;
-    const now = GLib.DateTime.new_now_local();
-    cr.translate(w / 2, h / 2);
-    cr.setSourceRGBA(1, 1, 1, 0.95);
-    cr.arc(0, 0, r, 0, 2 * Math.PI);
-    cr.fill();
-    cr.setLineCap(Cairo.LineCap.ROUND);
-    const hand = (turn, length, width, rgb) => {
-        cr.setSourceRGB(...rgb);
-        cr.setLineWidth(width);
-        cr.moveTo(0, 0);
-        cr.lineTo(Math.sin(turn * 2 * Math.PI) * length, -Math.cos(turn * 2 * Math.PI) * length);
-        cr.stroke();
-    };
-    for (let i = 0; i < 12; i++) {
-        cr.save();
-        cr.rotate(i * Math.PI / 6);
-        cr.setSourceRGB(0.25, 0.25, 0.27);
-        cr.setLineWidth(2);
-        cr.moveTo(0, -r * 0.88);
-        cr.lineTo(0, -r * 0.78);
-        cr.stroke();
-        cr.restore();
-    }
-    const minutes = now.get_minute() + now.get_second() / 60;
-    hand((now.get_hour() % 12 + minutes / 60) / 12, r * 0.5, 5, [0.1, 0.1, 0.12]);
-    hand(minutes / 60, r * 0.74, 4, [0.1, 0.1, 0.12]);
-    hand(now.get_second() / 60, r * 0.78, 1.5, [1, 0.58, 0]);
-    cr.$dispose();
-}
-
 export class NotificationCenter extends Overlay {
+    /** editWidgets(): opens the widget gallery, or null while widgets are switched off. */
+    constructor(editWidgets) {
+        super();
+        this._editWidgets = editWidgets;
+    }
+
     enable() {
         const dateMenu = this._dateMenu = Main.panel.statusArea.dateMenu;
         // macOS keeps the clock at the far right, right above the panel it opens.
@@ -262,7 +234,11 @@ export class NotificationCenter extends Overlay {
 
         const clock = new St.Bin({style_class: `mm-widget ${GLASS}`, width: half, height: half});
         clock.child = new St.DrawingArea({width: half - 32, height: half - 32});
-        clock.child.connect('repaint', drawClock);
+        clock.child.connect('repaint', area => {
+            const cr = area.get_context();
+            drawFace(cr, ...area.get_surface_size(), GLib.DateTime.new_now_local());
+            cr.$dispose();
+        });
         add(clock);
         this._tick = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
             clock.child.queue_repaint();
@@ -274,6 +250,16 @@ export class NotificationCenter extends Overlay {
         calendar.setEventSource(events);
         calendar.x_align = Clutter.ActorAlign.CENTER;
         this._add(new St.Bin({style_class: `mm-widget mm-month ${GLASS}`, width: COLUMN, child: calendar}));
+
+        const edit = this._editWidgets();
+        if (edit) {
+            const button = new St.Button({style_class: `mm-note-clear ${GLASS}`, label: 'Edit Widgets', x_align: Clutter.ActorAlign.CENTER});
+            button.connect('clicked', () => {
+                this.close();
+                edit();
+            });
+            this._add(button);
+        }
 
         const tell = () => (note.text = today(events));
         events.connect('changed', tell);

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9f0a"/><stop offset=".55" stop-color="#ff5e3a"/><stop offset="1" stop-color="#ff2d72"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe9c9"/></linearGradient>
+</defs>
+<rect x="4" y="4" width="56" height="56" rx="13" fill="url(#sky)"/>
+<circle cx="32" cy="32" r="10.5" fill="url(#sun)"/>
+<g stroke="#fff" stroke-width="3.6" stroke-linecap="round"><path d="M32 10.5v5.2" transform="rotate(0 32 32)"/><path d="M32 10.5v5.2" transform="rotate(45 32 32)"/><path d="M32 10.5v5.2" transform="rotate(90 32 32)"/><path d="M32 10.5v5.2" transform="rotate(135 32 32)"/><path d="M32 10.5v5.2" transform="rotate(180 32 32)"/><path d="M32 10.5v5.2" transform="rotate(225 32 32)"/><path d="M32 10.5v5.2" transform="rotate(270 32 32)"/><path d="M32 10.5v5.2" transform="rotate(315 32 32)"/></g>
+</svg>

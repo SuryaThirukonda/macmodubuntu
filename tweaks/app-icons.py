@@ -7,7 +7,12 @@ resized, and logos of any other shape are placed on a plate, as macOS 26 does.
 Usage: app-icons.py HOME PLAN     writes the images, and a PLAN file with one step per line:
     icon   <file to install as>  <image, or a theme icon to point at>
     entry  <app entry to copy>   <new icon name>
+
+The images are SVG files with the picture inside: GNOME draws those at the exact size it needs. It
+shrinks large PNG files in one crude step instead, which makes them jagged in the dock.
 """
+import base64
+import io
 import re
 import sys
 from pathlib import Path
@@ -15,9 +20,14 @@ from pathlib import Path
 import gi
 gi.require_version('GdkPixbuf', '2.0')
 from gi.repository import GdkPixbuf
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageStat
 
-SIZE, PLATE, CORNER = 512, 448, 104
+SIZE, PLATE = 512, 448
+FRAME = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64">
+<defs><clipPath id="c"><rect x="4" y="4" width="56" height="56" rx="13"/></clipPath></defs>
+<image x="4" y="4" width="56" height="56" clip-path="url(#c)" xlink:href="data:image/png;base64,%s"/>
+</svg>
+"""
 home, plan = Path(sys.argv[1]), Path(sys.argv[2])
 theme = home / '.local/share/icons/MacTahoe/apps/scalable'
 out = plan.parent / 'made'
@@ -61,11 +71,9 @@ def solid_part(image):
 
 
 def reshape(image):
+    """The picture as a full square; FRAME rounds its corners."""
     box, filled, aspect = solid_part(image)
     art = image.crop(box)
-    mask = Image.new('L', (PLATE * 4, PLATE * 4))
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, PLATE * 4 - 1, PLATE * 4 - 1), CORNER * 4, fill=255)
-    mask = mask.resize((PLATE, PLATE), Image.LANCZOS)
     if filled > 0.9 and 0.95 < aspect < 1.05:
         # Already a rounded square: trim its margin; its own edge colour fills any rounder corners.
         art = art.resize((PLATE, PLATE), Image.LANCZOS)
@@ -82,10 +90,13 @@ def reshape(image):
         fit = PLATE * 0.68 / max(art.size)
         art = art.resize((round(art.width * fit), round(art.height * fit)), Image.LANCZOS)
         plate.alpha_composite(art, ((PLATE - art.width) // 2, (PLATE - art.height) // 2))
-    plate.putalpha(mask)
-    icon = Image.new('RGBA', (SIZE, SIZE))
-    icon.alpha_composite(plate, ((SIZE - PLATE) // 2,) * 2)
-    return icon
+    return plate.convert('RGB').resize((PLATE // 2, PLATE // 2), Image.LANCZOS)      # enough for a 128px icon at 2x
+
+
+def write(plate, file):
+    data = io.BytesIO()
+    plate.save(data, 'PNG', optimize=True)
+    file.write_text(FRAME % base64.b64encode(data.getvalue()).decode())
 
 
 def main():
@@ -114,11 +125,11 @@ def main():
                 steps.append(f'icon\t{name}.svg\t{ready}.svg')
             elif not ready:
                 try:
-                    reshape(load(source)).save(out / f'{name}.png')
+                    write(reshape(load(source)), out / f'{name}.svg')
                 except Exception as error:                # an unreadable picture keeps its old look
                     print(f'skipped {entry.name}: {error}', file=sys.stderr)
                     continue
-                steps.append(f'icon\t{name}.png\t{out / name}.png')
+                steps.append(f'icon\t{name}.svg\t{out / name}.svg')
             if icon.startswith('/'):
                 steps.append(f'entry\t{entry}\t{name}')
     plan.write_text('\n'.join(steps) + '\n')

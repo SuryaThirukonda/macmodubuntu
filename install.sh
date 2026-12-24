@@ -26,6 +26,7 @@ if [ ! -d "$HOME/.themes/MacTahoe-Dark" ]; then        # only for building the t
     need git git; need sassc sassc; need xmllint libxml2-utils; need glib-compile-resources libgio-2.0-dev-bin
 fi
 python3 -c 'import gi, PIL; gi.require_version("GdkPixbuf", "2.0")' 2> /dev/null || missing="$missing python3-gi python3-pil gir1.2-gdkpixbuf-2.0"
+python3 -c 'import gi; gi.require_version("Adw", "1")' 2> /dev/null || missing="$missing gir1.2-adw-1"
 [ -z "$missing" ] || stop "Some tools are missing. Run this, then start again:
 
     sudo apt install$missing"
@@ -93,49 +94,25 @@ rm -rf -- "${extensions:?}/$motion"
 mv "$new" "$extensions/$motion"
 echo "  $motion"
 
-# --- 3. settings -----------------------------------------------------------------------------------
-say "Settings"
-write() {   # remembers the first value it replaces, then writes the new one
-    grep -qF -- "$1	" "$state/settings" 2> /dev/null || printf '%s\t%s\n' "$1" "$(dconf read "$1")" >> "$state/settings"
-    dconf write "$1" "$2"
-}
-desktop=/org/gnome/desktop
-write $desktop/interface/gtk-theme "'MacTahoe-Dark'"
-write $desktop/interface/icon-theme "'MacTahoe-dark'"
-write $desktop/interface/color-scheme "'prefer-dark'"
-write $desktop/wm/preferences/button-layout "'close,minimize,maximize:'"
-write /org/gnome/shell/extensions/user-theme/name "'MacTahoe-Dark'"
-write $dock/dock-position "'BOTTOM'"
-write $dock/extend-height false
-write $dock/dash-max-icon-size 52
-write $dock/dock-fixed false
+say "suryaOS"
+app=$HOME/.local/share/suryaos
+entry=$HOME/.local/share/applications/io.github.macmodubuntu.suryaOS.desktop
+picture=$icons/hicolor/scalable/apps/io.github.macmodubuntu.suryaOS.svg
+mkdir -p "$app" "$(dirname "$entry")" "$(dirname "$picture")"
+for file in "$app" "$entry" "$picture"; do ours "$file"; done
+cp "$here/suryaos/app.py" "$here/suryaos/features.py" "$app/"
+cp "$here/tweaks/logos/$(basename "$picture")" "$picture"
+sed "s|@FOLDER@|$app|" "$here/suryaos/$(basename "$entry")" > "$entry"
+echo "$here" > "$state/folder"
 
-# Blur my Shell: clear glass for the bar and the dock, and darker glass for menus so text stays readable.
-pipelines=$(gsettings --schemadir "$extensions/blur-my-shell@aunetx/schemas" get org.gnome.shell.extensions.blur-my-shell pipelines)
-case $pipelines in
-    *pipeline_macos_menu*) ;;
-    *\}) write $glass/pipelines "${pipelines%\}}, 'pipeline_macos_menu': {'name': <'macOS Menu Glass'>, 'effects': <[<{'type': <'luminosity'>, 'id': <'effect_macos_menu_luminosity'>, 'params': <{'saturation_multiplicator': <1.3>}>}>, <{'type': <'refraction'>, 'id': <'effect_macos_menu_refraction'>, 'params': <{'blur_radius': <26.0>, 'tint': <0.55>, 'tint_color': <(0.11, 0.11, 0.12, 1.0)>}>}>, <{'type': <'noise'>, 'id': <'effect_macos_menu_noise'>, 'params': <{'noise': <0.05>}>}>]>}}" ;;
-esac
-for key in pipeline pipeline-dark pipeline-light; do
-    write $glass/panel/$key "'pipeline_liquid_glass'"
-    write $glass/dash-to-dock/$key "'pipeline_liquid_glass'"
-    write $glass/popup/$key "'pipeline_macos_menu'"
-done
-write $glass/dash-to-dock/style-dash-to-dock 2
-write $glass/popup/style-popup 2
-write $glass/appfolder/style-dialogs 0
-
-# Search opens with Super+Space, which GNOME uses to switch keyboard layouts.
-layouts=$desktop/wm/keybindings/switch-input-source
-grep -qF -- "$layouts	" "$state/settings" || printf '%s\t%s\n' "$layouts" "$(dconf read $layouts)" >> "$state/settings"
-list_edit remove org.gnome.desktop.wm.keybindings switch-input-source '<Super>space'
-
-# --- 4. sizes, corners, app icons and font ---------------------------------------------------------
+# --- 3. sizes, corners, app icons, and the settings -------------------------------------------------
 say "Sizes and icons"
 "$here/tweaks/apply.sh"
+python3 "$here/suryaos/features.py" install             # the settings; what you switched off stays off
 
-# --- 5. switch it on -------------------------------------------------------------------------------
+# --- 4. switch it on -------------------------------------------------------------------------------
 for id in $(cut -d' ' -f1 <<< "$downloads") $motion; do
+    if grep -qxF "$id" "$state/extensions"; then continue; fi       # added before: on or off is your choice now
     gsettings get org.gnome.shell enabled-extensions | grep -qF "'$id'" || echo "$id" >> "$state/extensions"
     list_edit remove org.gnome.shell disabled-extensions "$id"
     list_edit add org.gnome.shell enabled-extensions "$id"

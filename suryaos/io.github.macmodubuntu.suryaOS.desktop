@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=suryaOS
+GenericName=Mac look and behavior
+Comment=Switch the Mac look, glass, gestures and widgets on and off
+Exec=python3 "@FOLDER@/app.py"
+Icon=io.github.macmodubuntu.suryaOS
+Terminal=false
+Categories=Settings;GNOME;GTK;
+Keywords=mac;widgets;glass;dock;theme;settings;surya;
+StartupWMClass=io.github.macmodubuntu.suryaOS

@@ -9,54 +9,146 @@ import {AppsPanel} from './appsPanel.js';
 import {Banners} from './banners.js';
 import {ControlCenter} from './controlCenter.js';
 import {Desktops} from './desktops.js';
-import {Dock} from './dock.js';
+import {DesktopWidgets} from './desktopWidgets.js';
+import {AppWindows, Dock} from './dock.js';
+import {forgetEvents} from './events.js';
 import {Genie} from './genie.js';
+import {Gestures} from './gestures.js';
 import {MissionControl} from './missionControl.js';
 import {NotificationCenter} from './notificationCenter.js';
+import {Shortcuts} from './shortcuts.js';
+import {ShowDesktop} from './showDesktop.js';
 import {Spotlight} from './spotlight.js';
+import {WindowGlass} from './windowGlass.js';
 
 export default class MacMotion extends Extension {
     enable() {
+        const settings = this._settings = this.getSettings();
+        const has = key => this._on.has(key);
         const dock = this.dock = new Dock();
-        const apps = this.apps = new AppsPanel();
-        const missionControl = this.missionControl = new MissionControl(text => this.spotlight.open(text));
-        const center = this.notificationCenter = new NotificationCenter();
-        const spotlight = this.spotlight = new Spotlight([
-            ['Mission Control', 'focus-windows-symbolic', () => missionControl.open()],
-            ['Show All Apps', 'view-app-grid-symbolic', () => apps.open(dock.launcherX)],
-            ['Notification Center', 'preferences-system-notifications-symbolic', () => center.open()],
-        ]);
-        this._parts = [new ControlCenter(), new Banners(), new Desktops(), missionControl,
-            apps, center, dock, new Genie(dock), spotlight];
-        this._parts.forEach(part => part.enable());
+        const apps = this.apps = new AppsPanel(() => dock.launcherX);
+        const missionControl = this.missionControl = new MissionControl(text => has('search') && spotlight.open(text));
+        const center = this.notificationCenter = new NotificationCenter(
+            () => (has('widgets') ? () => widgets.gallery.open() : null));
+        const genie = new Genie(dock);
+        const showDesktop = this.showDesktop = new ShowDesktop();
+        const gestures = this.gestures = new Gestures(missionControl, showDesktop, () => (has('apps-panel') ? apps : null));
+        const spotlight = this.spotlight = new Spotlight(() => [
+            has('mission-control') && ['Mission Control', 'focus-windows-symbolic', () => missionControl.open()],
+            has('mission-control') && ['Show Desktop', 'user-desktop-symbolic', () => showDesktop.toggle()],
+            has('apps-panel') && ['Show All Apps', 'view-app-grid-symbolic', () => apps.open()],
+            has('widgets') && ['Edit Widgets', 'applications-utilities-symbolic', () => widgets.gallery.open()],
+            has('notification-center') && ['Notification Center', 'preferences-system-notifications-symbolic', () => center.open()],
+        ].filter(Boolean));
 
-        // The Super key and the dock's launcher both go through these two. A swipe up on the touchpad
-        // still opens GNOME's own overview, and Super closes it.
-        Main.overview.toggle = () => {
-            if (Main.overview.visible)
-                Main.overview.hide();
-            else if (apps.isOpen)
-                apps.close();
-            else
-                missionControl.toggle();
+        const windowGlass = new WindowGlass();
+        const widgets = this.widgets = new DesktopWidgets(settings, this.dir.get_child('widgets'), missionControl,
+            clear => {
+                dock.fade(clear);
+                if (has('mission-control'))
+                    clear ? showDesktop.open() : showDesktop.close();
+            });
+
+        // Each switch in the settings turns these parts on and off, right away.
+        this._parts = {
+            'control-center': [new ControlCenter()],
+            'notification-center': [center],
+            'banners': [new Banners()],
+            'mission-control': [missionControl, new AppWindows(missionControl), showDesktop, gestures],
+            'desktops': [new Desktops()],
+            'apps-panel': [apps],
+            'dock-hop': [dock],
+            'genie': [genie],
+            'search': [spotlight, this._searchKeyAndButton(spotlight)],
+            'widgets': [widgets],
+            'finder-glass': [{enable: () => windowGlass.setGlass(true), disable: () => windowGlass.setGlass(false)}],
         };
-        Main.overview.show = state =>
-            (state === ControlsState.APP_GRID ? apps.open(dock.launcherX) : missionControl.open());
-
-        Main.wm.addKeybinding('spotlight', this.getSettings(), Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
-            Shell.ActionMode.NORMAL | Shell.ActionMode.POPUP | Shell.ActionMode.OVERVIEW, () => spotlight.toggle());
-        this._searchButton = new PanelMenu.Button(0.5, 'Search', true);
-        this._searchButton.add_child(new St.Icon({icon_name: 'edit-find-symbolic', style_class: 'system-status-icon'}));
-        this._searchButton.connect('button-press-event', () => spotlight.toggle());
-        Main.panel.addToStatusArea('mac-motion-search', this._searchButton, 0, 'right');
+        this._always = [this._overview(has), new Shortcuts(settings, genie), windowGlass];
+        this._on = new Set();
+        this._always.forEach(part => part.enable());
+        for (const key of Object.keys(this._parts)) {
+            settings.connectObject(`changed::${key}`, () => this._apply(key), this);
+            this._apply(key);
+        }
     }
 
     disable() {
-        delete Main.overview.toggle;
-        delete Main.overview.show;
-        Main.wm.removeKeybinding('spotlight');
-        this._searchButton.destroy();
-        this._parts.reverse().forEach(part => part.disable());
-        this._parts = this.dock = this.apps = this.missionControl = this.notificationCenter = this.spotlight = this._searchButton = null;
+        this._settings.disconnectObject(this);
+        [...this._on].reverse().forEach(key => this._apply(key, false));
+        this._always.reverse().forEach(part => part.disable());
+        forgetEvents();
+        this._parts = this._always = this._on = this._settings = null;
+        this.dock = this.apps = this.missionControl = this.notificationCenter = this.showDesktop = null;
+        this.gestures = this.spotlight = this.widgets = null;
+    }
+
+    _apply(key, on = this._settings.get_boolean(key)) {
+        if (on === this._on.has(key))
+            return;
+        if (on) {
+            this._on.add(key);
+            this._parts[key].forEach(part => part.enable());
+        } else {
+            this._on.delete(key);
+            [...this._parts[key]].reverse().forEach(part => part.disable());
+        }
+    }
+
+    /** The Super key, the dock's launcher and other extensions all ask GNOME's overview for these. */
+    _overview(has) {
+        const {overview} = Main;
+        const {prototype} = overview.constructor;
+        return {
+            enable: () => {
+                overview.toggle = () => {
+                    if (overview.visible)
+                        overview.hide();
+                    else if (this.apps.isOpen)
+                        this.apps.close();
+                    else if (has('mission-control'))
+                        this.missionControl.toggle();
+                    else
+                        prototype.toggle.call(overview);
+                };
+                overview.show = state => {
+                    if (state === ControlsState.APP_GRID && has('apps-panel'))
+                        this.apps.open();
+                    else if (state !== ControlsState.APP_GRID && has('mission-control'))
+                        this.missionControl.open();
+                    else
+                        prototype.show.call(overview, state);
+                };
+                // The dock and everything else that brings up a window says this too.
+                overview.hide = () => {
+                    this.missionControl.close(global.display.focus_window);
+                    prototype.hide.call(overview);
+                };
+                overview.focusSearch = () => (has('search') ? this.spotlight.open() : prototype.focusSearch.call(overview));
+            },
+            disable: () => {
+                delete overview.toggle;
+                delete overview.show;
+                delete overview.hide;
+                delete overview.focusSearch;
+            },
+        };
+    }
+
+    _searchKeyAndButton(spotlight) {
+        let button;
+        return {
+            enable: () => {
+                Main.wm.addKeybinding('spotlight', this._settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+                    Shell.ActionMode.NORMAL | Shell.ActionMode.POPUP | Shell.ActionMode.OVERVIEW, () => spotlight.toggle());
+                button = new PanelMenu.Button(0.5, 'Search', true);
+                button.add_child(new St.Icon({icon_name: 'edit-find-symbolic', style_class: 'system-status-icon'}));
+                button.connect('button-press-event', () => spotlight.toggle());
+                Main.panel.addToStatusArea('mac-motion-search', button, 0, 'right');
+            },
+            disable: () => {
+                Main.wm.removeKeybinding('spotlight');
+                button.destroy();
+            },
+        };
     }
 }

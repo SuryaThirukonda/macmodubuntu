@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+<!-- The dock's launcher. Simple shapes on whole pixels, because GNOME draws this one at 64px and then resizes it. -->
+<defs><linearGradient id="a" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e4e5ea"/></linearGradient></defs>
+<rect x="4" y="4" width="56" height="56" rx="13" fill="url(#a)"/>
+<rect x="13" y="14" width="38" height="9" rx="4.5" fill="#b9bac2"/>
+<g><rect x="14" y="28" width="10" height="10" rx="3" fill="#ff9f0a"/><rect x="27" y="28" width="10" height="10" rx="3" fill="#ff375f"/><rect x="40" y="28" width="10" height="10" rx="3" fill="#30d158"/>
+<rect x="14" y="41" width="10" height="10" rx="3" fill="#bf5af2"/><rect x="27" y="41" width="10" height="10" rx="3" fill="#0a84ff"/><rect x="40" y="41" width="10" height="10" rx="3" fill="#8e8e93"/></g>
+</svg>
