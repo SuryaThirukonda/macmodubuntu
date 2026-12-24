@@ -1,0 +1,53 @@
+/* One scale for corners and spacing, using Apple's rule: inner corner = outer corner - gap.
+     menus     14 corner,  5 gap ->  9 items
+     platters  26 corner: windows, cards, banners, tiles, the dock; 10 gap -> 16 inside
+     panels    38 corner, 12 gap -> 26 platters inside
+   Everything that floats sits 8px from the bar and the screen edges. */
+
+/* menus: open from the left edge of their title, like the Mac menu bar */
+.popup-menu-boxpointer { -arrow-border-radius: 14px !important; -arrow-base: 0 !important; -arrow-rise: 0 !important; }
+.popup-menu-content { border-radius: 14px !important; padding: 4px !important; margin: 5px 8px 17px 8px !important; }
+.popup-menu-content .popup-menu-item { border-radius: 9px !important; }
+.popup-sub-menu { border-radius: 0 0 9px 9px !important; }
+
+/* control center */
+.quick-settings.popup-menu-content, .quick-settings { border-radius: 38px !important; padding: 11px !important; margin: 8px 8px 17px 8px !important; }
+/* an open tile's list replaces the row below it, so it keeps the same 12 gap */
+.quick-toggle-menu { border-radius: 26px !important; padding: 9px !important; margin: 12px 0 0 0 !important; }
+.quick-toggle-menu .popup-menu-item { border-radius: 16px !important; }
+
+/* clock menu and notifications */
+.datemenu-popover { border-radius: 38px !important; padding: 11px !important; }
+.datemenu-popover .message-list, .datemenu-popover .message-view { padding: 0 !important; margin: 0 !important; }
+.datemenu-popover .datemenu-calendar-column { padding: 0 0 0 12px !important; }
+.datemenu-popover .message { border-radius: 26px !important; margin: 0 0 8px 0 !important; padding: 6px !important; }
+.datemenu-popover .calendar { border-radius: 26px !important; margin: 0 !important; }
+.datemenu-popover .datemenu-today-button { border-radius: 16px !important; margin: 0 0 6px 0 !important; padding: 6px 12px !important; }
+.datemenu-popover .world-clocks-button, .datemenu-popover .weather-button, .datemenu-popover .events-button {
+  border-radius: 26px !important; margin: 8px 0 0 0 !important; padding: 12px 16px !important;
+}
+.datemenu-popover .message-list-clear-button { border-radius: 9999px !important; padding: 6px 16px !important; }
+.notification-banner { border-radius: 26px !important; margin: 8px !important; padding: 6px !important; }
+.message .message-action-bin .notification-button { border-radius: 9999px !important; }
+
+/* alerts */
+.modal-dialog { border-radius: 26px !important; padding: 10px !important; }
+.modal-dialog .modal-dialog-button, .modal-dialog .modal-dialog-linked-button { min-height: 32px !important; border-radius: 16px !important; }
+
+/* app switcher, volume popup, screenshot bar */
+.switcher-list { border-radius: 38px !important; padding: 12px !important; }
+.switcher-list .item-box { border-radius: 26px !important; padding: 10px !important; }
+.osd-window { border-radius: 26px !important; padding: 10px 18px !important; margin-bottom: 104px !important; } /* clear of the dock */
+.workspace-switcher { margin-bottom: 104px !important; border-radius: 16px !important; }
+.screenshot-ui-panel { border-radius: 38px !important; }
+.screenshot-ui-type-button { border-radius: 26px !important; }
+
+/* overview and folders */
+.search-section-content, .app-folder-dialog { border-radius: 38px !important; }
+.search-section-content .grid-search-result .overview-icon, .search-section-content .list-search-result { border-radius: 26px !important; }
+.overview-tile { border-radius: 26px !important; }
+
+/* dock: its corner wraps around the icons' own corner */
+#dash .dash-background { border-radius: 26px !important; padding-left: 1.5px !important; padding-right: 1.5px !important; }
+.dash-label { border-radius: 9px !important; padding: 5px 12px !important; }
+

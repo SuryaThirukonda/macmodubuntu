@@ -1,0 +1,9 @@
+{
+  "uuid": "mac-motion@macmodubuntu",
+  "name": "Mac Motion",
+  "description": "macOS-style motion for GNOME Shell 50: control center, notification center, Mission Control, app launcher, genie minimize, and a search panel that can ask Claude.",
+  "shell-version": ["50"],
+  "version-name": "1.0",
+  "url": "https://github.com/SuryaThirukonda/macmodubuntu",
+  "settings-schema": "org.gnome.shell.extensions.mac-motion"
+}

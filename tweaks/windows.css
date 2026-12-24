@@ -1,0 +1,5 @@
+/* App windows on the same scale: 26 window, 8 gap -> 18 sidebar, 10 inside that -> 8 rows. */
+.sidebar-pane:dir(ltr), .content-pane .sidebar-pane:dir(ltr), .sidebar-pane .content-pane:dir(ltr) { margin: 8px 0 8px 8px; }
+.sidebar-pane:dir(rtl), .content-pane .sidebar-pane:dir(rtl), .sidebar-pane .content-pane:dir(rtl) { margin: 8px 8px 8px 0; }
+popover > contents { border-radius: 14px; padding: 5px; }
+popover.menu modelbutton, popover > contents listview > row, popover > contents list > row { border-radius: 9px; }

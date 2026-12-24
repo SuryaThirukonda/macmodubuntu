@@ -1,0 +1,56 @@
+/* Same scale as tweaks/shape.css: menus 14/5/9, platters 26/10/16, panels 38/12/26. */
+.mm-ring { border: 4px solid #0a84ff; background-color: transparent; }
+.mm-window-title { background-color: rgba(28,28,30,0.72); padding: 5px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; color: #fff; }
+.mm-strip { background-gradient-direction: vertical; background-gradient-start: rgba(0,0,0,0.42); background-gradient-end: rgba(0,0,0,0); }
+.mm-desktop-label { text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+.mm-thumb { background-color: #000; }
+.mm-thumb-outline { border: 3px solid rgba(255,255,255,0.92); border-radius: 7px; }
+.mm-desktop-label { font-size: 12px; font-weight: 600; color: #fff; }
+
+.mm-apps { border-radius: 38px; border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 24px 70px rgba(0,0,0,0.45); }
+.mm-apps-search { border-radius: 22px; padding: 11px 16px; font-size: 16px; color: #fff;
+  background-color: rgba(255,255,255,0.12); border: none; box-shadow: none; }
+.mm-apps-search StIcon { color: rgba(255,255,255,0.7); padding-right: 8px; }
+.mm-app { border-radius: 16px; padding: 8px 4px; }
+.mm-app:hover { background-color: rgba(255,255,255,0.12); }
+.mm-app-label { font-size: 12px; font-weight: 500; color: #fff; padding-top: 7px; max-width: 94px; }
+
+.mm-note, .mm-note:hover { margin: 0; background-color: transparent; border: none; box-shadow: none; }
+.mm-note-card { padding: 2px; }
+.mm-note-clear { border-radius: 13px; padding: 5px 13px; border: 1px solid rgba(255,255,255,0.12); font-size: 12px; font-weight: 600; color: #fff; }
+.mm-note-clear:hover { background-color: rgba(255,255,255,0.14); }
+.mm-widget { border-radius: 26px; padding: 16px; border: 1px solid rgba(255,255,255,0.12); color: #fff; }
+.mm-widget-weekday { font-size: 12px; font-weight: 700; color: #ff453a; }
+.mm-widget-day { font-size: 42px; font-weight: 400; }
+.mm-widget-note { font-size: 12px; font-weight: 500; color: rgba(255,255,255,0.65); }
+.mm-month { padding: 10px; }
+
+.mm-spot, .mm-spot-mode { border-radius: 28px; border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 18px 60px rgba(0,0,0,0.42); }
+.mm-spot-mode { padding: 0; color: #fff; }
+.mm-spot-mode:hover { background-color: rgba(255,255,255,0.12); }
+.mm-spot-mode:checked { background-color: rgba(255,255,255,0.24); }
+.mm-spot-entry, .mm-spot-entry:focus, .mm-spot-entry:hover { background-color: transparent; border: none; box-shadow: none; padding: 0 20px;
+  font-size: 22px; font-weight: 400; color: #fff; caret-color: -st-accent-color; }
+.mm-spot-entry StIcon { color: rgba(255,255,255,0.75); padding-right: 12px; }
+.mm-spot-entry StLabel.hint-text { color: rgba(255,255,255,0.45); }
+.mm-spot-row { border-radius: 20px; padding: 0 14px 0 8px; }
+.mm-spot-inside { spacing: 12px; }
+.mm-spot-row:checked { background-color: rgba(255,255,255,0.15); }
+.mm-spot-icon { color: #fff; }
+.mm-spot-badge { border-radius: 8px; background-color: rgba(255,255,255,0.16); color: #fff; }
+.mm-spot-badge-ask { background-color: #d97757; }
+.mm-spot-title { font-size: 15px; font-weight: 500; color: #fff; }
+.mm-spot-note { font-size: 12px; font-weight: 400; color: rgba(255,255,255,0.55); }
+.mm-spot-answer-big { font-size: 26px; font-weight: 600; color: #fff; }
+.mm-spot-question { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); }
+.mm-spot-answer { font-size: 15px; font-weight: 400; color: #fff; padding-bottom: 14px; }
+.mm-spot-scroll { -st-vfade-offset: 20px; }
+.mm-spot-talk { padding: 6px 20px 0 20px; spacing: 6px; }
+
+/* The strip between two desktops is black, not a blurred picture. */
+#uiGroup .workspace-animation, #uiGroup.blurred-overview .workspace-animation { background-color: #000 !important; }
+
+/* While Blur my Shell is off (it switches itself off in Power Saver) the panels are solid. Its own rules beat these. */
+.mm-glass { background-color: #242426; }
+.mm-spot-mode.mm-glass:hover, .mm-note-clear.mm-glass:hover { background-color: #3a3a3c; }
+.mm-spot-mode.mm-glass:checked { background-color: #48484a; }

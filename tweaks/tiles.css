@@ -1,0 +1,62 @@
+/* Quick settings tiles: a round icon badge, then the name. Turned on = filled with the accent colour.
+   Blur my Shell's background colours always beat a theme's, so colours here are laid over them
+   as an inner shadow that fills the whole shape. */
+.quick-settings .quick-settings-grid .quick-toggle,
+.quick-settings .quick-settings-grid .quick-toggle-has-menu {
+  min-width: 192px;
+  max-width: 192px;
+  min-height: 52px;
+  padding: 0 !important;
+  border-radius: 26px;
+}
+.quick-settings .quick-settings-grid .quick-toggle > StBoxLayout { padding: 0 10px 0 8px; spacing: 10px; }
+.quick-settings .quick-settings-grid .quick-toggle .quick-toggle-icon {
+  icon-size: 20px;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  border-radius: 18px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+.quick-settings .quick-settings-grid .quick-toggle:checked .quick-toggle-icon {
+  color: -st-accent-color;
+  background-color: white;
+}
+
+/* Tiles with an arrow are two halves that meet, so they read as one shape. */
+.quick-settings .quick-settings-grid .quick-toggle-has-menu { background-color: transparent !important; }
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle {
+  min-width: 0;
+  max-width: 400px;
+  box-shadow: inset 0 0 0 1000px rgba(255, 255, 255, 0.045) !important;
+}
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle:ltr { border-radius: 26px 0 0 26px; }
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 26px 26px 0; }
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle > StBoxLayout { padding: 0 0 0 8px; }
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle-menu-button {
+  margin: 0;
+  padding: 0;
+  min-width: 36px;
+  min-height: 52px;
+  border: none;
+}
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 26px 26px 0; }
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 26px 0 0 26px; }
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle:checked,
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle-menu-button:checked {
+  box-shadow: inset 0 0 0 1000px -st-accent-color !important;
+}
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle:hover:checked,
+.quick-settings .quick-settings-grid .quick-toggle-has-menu .quick-toggle-menu-button:hover:checked {
+  box-shadow: inset 0 0 0 1000px st-lighten(-st-accent-color, 6%) !important;
+}
+
+/* The battery button in the top row keeps its small shape. */
+.quick-settings .quick-settings-grid .quick-settings-system-item .quick-toggle { min-width: 0; max-width: 172px; min-height: 0; }
+.quick-settings .quick-settings-grid .quick-settings-system-item .quick-toggle > StBoxLayout { padding: 0 16px; spacing: 8px; }
+.quick-settings .quick-settings-grid .quick-settings-system-item .quick-toggle .quick-toggle-icon {
+  icon-size: 16px;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  background-color: transparent;
+}
+
