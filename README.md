@@ -143,7 +143,7 @@ installed, it is used. Otherwise Inter is used if you have it, or your font stay
 
 ## What it costs
 
-Measured on one laptop (Ryzen AI 7 PRO 350 with its built-in graphics, two 1920×1080 displays, four widgets), for the
+Measured on one laptop (Ryzen AI 7 PRO 350 with its built-in graphics, two 1920×1080 displays, the three starting widgets), for the
 desktop's own process:
 
 | | Plain Ubuntu | With everything on |
