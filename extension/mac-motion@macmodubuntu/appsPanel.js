@@ -8,6 +8,7 @@ import {Spring, clamp01, lerp} from './spring.js';
 
 const PANEL = {width: 800, height: 560, columns: 7};
 const CELL = {width: 104, height: 112, icon: 64};
+const ROWS_IN_VIEW = 5;
 
 export class AppsPanel extends Overlay {
     /** originX(): where on screen the panel should appear to grow from, or null. */
@@ -37,7 +38,7 @@ export class AppsPanel extends Overlay {
             this._build(this._originX());
         else
             this._takeInput();
-        this._spring.to(1, {response: 0.4, damping: 0.78});
+        this._spring.to(1, {response: 0.4, damping: 0.78, onDone: () => this._addRows()});
         global.stage.set_key_focus(this._entry.clutter_text);
     }
 
@@ -92,7 +93,14 @@ export class AppsPanel extends Overlay {
         const query = this._entry.get_text().trim().toLowerCase();
         this._rows.destroy_all_children();
         this._cells = this._apps.filter(app => app.get_name().toLowerCase().includes(query));
-        for (let i = 0; i < this._cells.length; i += PANEL.columns) {
+        // The rows out of sight come after the panel has opened: all at once would hold it up.
+        this._addRows(ROWS_IN_VIEW);
+        if (!this._spring.running && this.isOpen && this._spring.value === 1)
+            this._addRows();
+    }
+
+    _addRows(most = Infinity) {
+        for (let i = this._rows.get_n_children() * PANEL.columns; i < this._cells.length && most > 0; i += PANEL.columns, most--) {
             const row = new St.BoxLayout();
             for (const app of this._cells.slice(i, i + PANEL.columns))
                 row.add_child(this._createCell(app));

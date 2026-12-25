@@ -1,7 +1,8 @@
 // Mission Control: on every display, windows fly from where they are into a spread over an unchanged
 // wallpaper. The strip at the top shows desktop names and grows into previews when the pointer reaches
-// it; a window can be dropped on a preview or on another display. With an app given, only that app's
-// windows are spread out, also its minimized ones and those on other desktops (App Exposé).
+// it; a window can be dropped on a preview or on another display. Minimized windows take part too: they
+// come out of their icon in the dock and go back into it. With an app given, only that app's windows are
+// spread out, also those on other desktops (App Exposé).
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Graphene from 'gi://Graphene';
@@ -11,7 +12,8 @@ import St from 'gi://St';
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {GLASS, Overlay} from './overlay.js';
-import {Spring, clamp01, lerp} from './spring.js';
+import {Snapshot} from './snapshot.js';
+import {Spring, clamp01, lerp, smooth} from './spring.js';
 
 const GAP = 44;
 const DESKTOP_GAP = 60;
@@ -70,6 +72,9 @@ const placeOf = ({from, slot}, t) => ({
     x: lerp(from.x, slot.x, t), y: lerp(from.y, slot.y, t), scale: lerp(from.scale, slot.scale, t),
 });
 
+/** Where a window is while Mission Control is closed: in its frame or, minimized, in its dock icon. */
+const homeOf = ({metaWindow, rect, icon}) => (metaWindow.minimized && icon ? icon : {x: rect.x, y: rect.y, scale: 1});
+
 /** One display: its desktops side by side, and the strip with their names. */
 class Display {
     constructor(owner, monitor) {
@@ -89,8 +94,12 @@ class Display {
         });
         this._wallpaper.connect('destroy', () => manager.destroy());
         const extra = owner.onDesktop?.(monitor);           // the widgets
-        if (extra)
+        if (extra) {
             this._wallpaper.add_child(extra);
+            const picture = new Snapshot(monitor);
+            this._wallpaper.add_effect(picture);
+            ['loaded', 'changed'].forEach(signal => manager.connect(signal, () => picture.refresh()));
+        }
         this.view.add_child(this._wallpaper);
         this._grow = new Spring({response: 0.36, damping: 0.88, onUpdate: () => this.layoutStrip()});
         this.view.connect('destroy', () => this._grow.stop());
@@ -119,8 +128,11 @@ class Display {
         const {width, height} = this.monitor;
         const layer = new St.Widget({width, height});
         layer.add_child(new Clutter.Clone({source: this._wallpaper}));
+        // The windows make room for the previews; the wallpaper stays where it is.
+        const windows = new Clutter.Actor({width, height});
+        layer.add_child(windows);
         this.view.add_child(layer);
-        return {workspace, layer, items: []};
+        return {workspace, layer, windows, items: []};
     }
 
     _sync(desktop, windows, others) {
@@ -129,6 +141,14 @@ class Display {
         const rectOf = w => {
             const {x, y, width, height} = w.get_frame_rect();
             return {x: x - monitor.x, y: y - monitor.y, width, height};
+        };
+        const iconOf = (w, {width, height}) => {
+            const [known, icon] = w.get_icon_geometry();
+            const scale = icon.width / Math.max(width, height);
+            return known ? {
+                x: icon.x - monitor.x + (icon.width - width * scale) / 2,
+                y: icon.y - monitor.y + (icon.height - height * scale) / 2, scale,
+            } : null;
         };
         const rects = windows.map(rectOf);
         const top = this.bar + (owner.app ? 0 : STRIP.small) + 36;
@@ -139,7 +159,7 @@ class Display {
             const item = old.find(o => o.metaWindow === metaWindow && !o.still);
             const rect = rects[i], slot = slots.get(rect);
             const from = owner.takeDropped(metaWindow, monitor) ?? (item ? placeOf(item, owner.settled) : slot);
-            return Object.assign(item ?? this._createItem(desktop, metaWindow), {rect, slot, from});
+            return Object.assign(item ?? this._createItem(desktop, metaWindow), {rect, slot, from, icon: iconOf(metaWindow, rect)});
         });
         // Windows of other apps stay where they are and fade.
         const still = others.map(metaWindow => old.find(o => o.metaWindow === metaWindow && o.still) ??
@@ -152,9 +172,9 @@ class Display {
         });
         desktop.items.forEach(({holder, rect}) => {
             holder.set_size(rect.width, rect.height);
-            desktop.layer.set_child_above_sibling(holder, null);
+            desktop.windows.set_child_above_sibling(holder, null);
         });
-        items.forEach(({title}) => desktop.layer.set_child_above_sibling(title, null));
+        items.forEach(({title}) => desktop.windows.set_child_above_sibling(title, null));
     }
 
     _createItem(desktop, metaWindow, still = false) {
@@ -163,17 +183,17 @@ class Display {
         const item = {metaWindow, holder, display: this};
         if (still) {
             holder.add_child(cloneWindow(metaWindow));
-            desktop.layer.add_child(holder);
+            desktop.windows.add_child(holder);
             return item;
         }
         item.ring = new St.Widget({style_class: 'mm-ring', opacity: 0});
         holder.add_child(item.ring);
         holder.add_child(cloneWindow(metaWindow));
-        desktop.layer.add_child(holder);
+        desktop.windows.add_child(holder);
         item.title = new St.Label({style_class: `mm-window-title ${GLASS}`, text: metaWindow.title ?? '', visible: false});
-        desktop.layer.add_child(item.title);
-        // It fades in when it has no place on this desktop: minimized, or on another one.
-        item.faint = metaWindow.minimized ||
+        desktop.windows.add_child(item.title);
+        // One app's windows can come from another desktop. They have no place on this one, so they fade in.
+        item.elsewhere = !!owner.app &&
             !metaWindow.located_on_workspace(global.workspace_manager.get_active_workspace());
         holder.connect('enter-event', () => owner.hover(item));
         holder.connect('leave-event', () => owner.hover(null, item));
@@ -210,7 +230,7 @@ class Display {
             });
             const inner = new Clutter.Actor({scale_x: scale, scale_y: scale});
             inner.add_child(new Clutter.Clone({source: this._wallpaper}));
-            for (const {metaWindow, rect} of items) {
+            for (const {metaWindow, rect} of items.filter(i => !i.metaWindow.minimized)) {
                 const holder = new Clutter.Actor({x: rect.x, y: rect.y});
                 holder.add_child(cloneWindow(metaWindow));
                 inner.add_child(holder);
@@ -241,18 +261,19 @@ class Display {
     layoutShow() {
         const v = this.owner.shownPart, t = this.owner.settled;
         for (const {items} of this.desktops) {
-            for (const {holder, rect, still, faint, ...rest} of items) {
-                if (still) {
+            for (const item of items) {
+                const {metaWindow, holder, rect, elsewhere} = item;
+                if (item.still) {
                     holder.set_position(rect.x, rect.y);
                     holder.opacity = Math.round(255 * clamp01(1 - v));
                     continue;
                 }
-                const place = placeOf(rest, t);
-                const s = lerp(1, place.scale, v);
-                holder.set_position(lerp(rect.x, place.x, v), lerp(rect.y, place.y, v));
+                const home = homeOf(item), place = placeOf(item, t);
+                const s = lerp(home.scale, place.scale, v);
+                holder.set_position(lerp(home.x, place.x, v), lerp(home.y, place.y, v));
                 holder.set_scale(s, s);
-                if (this.owner.app)
-                    holder.opacity = faint ? Math.round(255 * clamp01(v)) : 255;
+                if (!this.owner.isDragged(item))
+                    holder.opacity = Math.round(255 * (elsewhere ? clamp01(v) : metaWindow.minimized ? clamp01(v * 3) : 1));
             }
         }
         this.layoutStrip();
@@ -275,18 +296,20 @@ class Display {
 
         const total = this.thumbs.length;
         const thumbStep = STRIP.thumb + STRIP.spacing;
+        const size = lerp(0.35, 1, v);
         this.thumbs.forEach(({button, label, frame}, i) => {
             const offset = (i - (total - 1) / 2) * lerp(110, thumbStep, v);
             const center = this.monitor.width / 2 + offset;
             button.set_position(center - STRIP.thumb / 2, this.bar + 14);
-            button.set_scale(lerp(0.35, 1, v), lerp(0.35, 1, v));
-            button.opacity = Math.round(255 * clamp01(v * 1.4));
+            button.set_scale(size, size);
+            button.opacity = Math.round(255 * clamp01((v - 0.2) * 1.6));
             button.reactive = v > 0.5;
             label.set_position(
                 Math.round(center - label.get_preferred_width(-1)[1] / 2),
-                Math.round(this.bar + lerp(6, 14 + frame.height + 8, v)));
+                // The name is out of the way before the preview shows.
+                Math.round(this.bar + lerp(6, 14 + frame.height * size + 8, smooth(v * 2))));
         });
-        this.desktops.forEach(({layer}) => (layer.translation_y = v * 46 * part));
+        this.desktops.forEach(({windows}) => (windows.translation_y = v * 46 * part));
     }
 }
 
@@ -346,9 +369,13 @@ export class MissionControl extends Overlay {
         this._refreshId = 0;
         this._watch(false);
         delete Main.wm._shouldAnimate;
+        // GNOME turns its sideways swipe off while desktops change, and it stays off when a change is cut
+        // short in here. GNOME's own overview turns it back on as it closes; so does this.
+        Main.wm._workspaceAnimation._swipeTracker.enabled = true;
+        this._hovered = null;          // the window under the pointer reports that it left, when it is already gone
         super._destroyLayer();
         this.displays = [];
-        this.app = this._pressed = this._dropped = this._hovered = null;
+        this.app = this._pressed = this._dropped = null;
         this._fade = false;
     }
 
@@ -424,10 +451,9 @@ export class MissionControl extends Overlay {
         const items = this.displays.flatMap(d => d.desktops[d.active]?.items ?? []).filter(i => !i.still);
         const chosen = items.find(i => i.metaWindow === metaWindow);
         if (chosen && metaWindow.get_compositor_private()) {        // it may have closed meanwhile
-            const layer = chosen.holder.get_parent();
-            layer.set_child_above_sibling(chosen.holder, null);
-            this._fade = this.app && chosen.faint;                  // the desktop below is another one now
-            chosen.faint = false;
+            chosen.holder.get_parent().set_child_above_sibling(chosen.holder, null);
+            this._fade = this.app && (chosen.elsewhere || metaWindow.minimized);    // the desktop below looks different now
+            chosen.elsewhere = false;
             Main.activateWindow(metaWindow);
         }
         items.forEach(i => this._highlight(i, false));
@@ -451,7 +477,7 @@ export class MissionControl extends Overlay {
         const spaces = single ? [here] : [...Array(manager.n_workspaces).keys()].map(i => manager.get_workspace_by_index(i));
         return spaces.map(workspace => ({
             workspace: single ? null : workspace, others: [],
-            windows: on(workspace.list_windows()).filter(w => !w.minimized),
+            windows: on(workspace.list_windows()),
         }));
     }
 
@@ -626,6 +652,11 @@ export class MissionControl extends Overlay {
 
     _displayAt(x, y) {
         return this.displays.find(({monitor: m}) => x >= m.x && x < m.x + m.width && y >= m.y && y < m.y + m.height);
+    }
+
+    /** Whether this window follows the pointer as a copy, so that its own place stays empty. */
+    isDragged(item) {
+        return !!this._pressed?.copy && this._pressed.item === item;
     }
 
     /** Where a dragged window was let go, seen from a display. */

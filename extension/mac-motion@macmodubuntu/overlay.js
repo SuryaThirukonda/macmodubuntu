@@ -7,6 +7,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 // Blur my Shell draws its glass behind anything carrying this class.
 export const GLASS = 'bms-popup-blur-target mm-glass';
+// For every piece of glass that moves, Blur my Shell looks through all that is in the same layer for running
+// animations, in every frame. It leaves that out in a layer that says it has the name of this GNOME menu. Springs
+// are nothing it could find. The layer must only say so: under the real name, themes paint and pad it like that menu.
+const NO_SEARCH = 'datemenu-popover';
+const has = St.Widget.prototype.has_style_class_name;
 
 /** Set by the gestures: what to do with touchpad movements over a layer that has the input. */
 export const touchpad = {handler: null};
@@ -28,14 +33,16 @@ export class Overlay {
     }
 
     /** Creates the layer above `below` (or on top of everything), on the main display or `area`, and
-     *  takes the input. */
-    _createLayer(below = null, area = Main.layoutManager.primaryMonitor) {
+     *  takes the input, unless it is made ahead of time. */
+    _createLayer(below = null, area = Main.layoutManager.primaryMonitor, ahead = false) {
         const monitor = this._monitor = area;
         this.actor = new St.Widget({
+            visible: !ahead,
             reactive: true,
             can_focus: true,
             x: monitor.x, y: monitor.y, width: monitor.width, height: monitor.height,
         });
+        this.actor.has_style_class_name = name => name === NO_SEARCH || has.call(this.actor, name);
         if (below)
             Main.uiGroup.insert_child_above(this.actor, below);
         else
@@ -54,13 +61,15 @@ export class Overlay {
             this.close();
             return Clutter.EVENT_STOP;
         });
-        this._takeInput();
+        if (!ahead)
+            this._takeInput();
     }
 
     _takeInput(actionMode = Shell.ActionMode.POPUP, holder = this.actor) {
         if (inFront !== this)
             inFront?.close();
         inFront = this;
+        Shell.util_set_hidden_from_pick(this.actor, false);
         if (!this._grab)
             this._grab = Main.pushModal(holder, {actionMode});
     }
@@ -71,6 +80,9 @@ export class Overlay {
         this._grab = null;
         if (inFront === this)
             inFront = null;
+        // While it moves out, clicks already go to what is behind it.
+        if (this.actor)
+            Shell.util_set_hidden_from_pick(this.actor, true);
     }
 
     _destroyLayer() {

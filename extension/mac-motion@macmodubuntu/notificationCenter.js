@@ -1,4 +1,5 @@
 // Notification center: separate glass cards sweep in from the right edge, one just after another.
+// It is built ahead of time and hidden between uses, so that it moves as soon as it is asked for.
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
@@ -18,6 +19,7 @@ const MARGIN = 8;
 const GAP = 12;
 const ROOM = 40;            // space left of the cards, for the bounce and the shadows
 const STAGGER = 0.035;
+const AHEAD = 2;            // seconds after log in until it is built
 const below = gap => `margin-bottom: ${gap}px;`;
 
 export class NotificationCenter extends Overlay {
@@ -38,9 +40,20 @@ export class NotificationCenter extends Overlay {
         dateMenu.menu.close = () => this.close();        // GNOME calls this when a card opens its app
         this._media = new MprisSource();
         this._cards = [];
+        this._soon = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, AHEAD, () => {
+            this._soon = 0;
+            this._prepare();
+            return GLib.SOURCE_REMOVE;
+        });
+        // Once a minute is often enough to notice a new day or another display.
+        dateMenu._clock.connectObject('notify::clock', () => this._prepare(), this);
     }
 
     disable() {
+        if (this._soon)
+            GLib.source_remove(this._soon);
+        this._soon = 0;
+        this._dateMenu._clock.disconnectObject(this);
         this._clear();
         const {container, menu} = this._dateMenu;
         delete menu.toggle;
@@ -52,9 +65,10 @@ export class NotificationCenter extends Overlay {
     }
 
     open() {
+        this._prepare();
         this.isOpen = true;
-        if (!this.actor)
-            this._build();
+        if (this._resting)
+            this._wake();
         else
             this._takeInput();
         this._cards.filter(card => card.gone).forEach(card => this._remove(card));
@@ -70,27 +84,87 @@ export class NotificationCenter extends Overlay {
         let left = this._cards.length;
         this._cards.forEach(({spring}, i) => spring.to(1, {
             response: 0.38, damping: 1, delay: Math.min(i, 9) * 0.015,
-            onDone: () => --left === 0 && !this.isOpen && this._clear(),
+            onDone: () => --left === 0 && !this.isOpen && this._rest(),
         }));
+    }
+
+    /** Builds it out of sight. Does nothing while it is in use, or there already and still right. */
+    _prepare() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (!monitor || (this.actor && !this._resting))
+            return;
+        const {x, y, width, height} = monitor;
+        const fits = [x, y, width, height, Main.panel.height, !!this._editWidgets(), new Date().toDateString()].join();
+        if (this.actor && this._fits === fits) {
+            this._dropGone();
+            return;
+        }
+        this._clear();
+        this._fits = fits;
+        this._build();
+        this._resting = true;
+    }
+
+    _wake() {
+        this._dropGone();
+        this._resting = false;
+        Main.uiGroup.set_child_above_sibling(this.actor, null);
+        this.actor.show();
+        this._takeInput();
+        Main.messageTray.bannerBlocked = true;           // new ones turn up here instead
+        this._cards.forEach(({notification}) => notification && (notification.acknowledged = true));
+        this._clock.queue_repaint();
+        this._tick = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
+            this._clock.queue_repaint();
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    /** Out of sight, until the next time. */
+    _rest() {
+        this._stopWatch();
+        this.actor.hide();
+        this._resting = true;
+        this._scroll.vadjustment.value = 0;
+        this._calendar.setDate(new Date());
+        this._dropGone();
+    }
+
+    _stopWatch() {
+        if (!this._tick)
+            return;
+        GLib.source_remove(this._tick);
+        this._tick = 0;
+        Main.messageTray.bannerBlocked = false;
+    }
+
+    /** Takes away the cards that were closed while nobody was looking. */
+    _dropGone() {
+        const gone = this._cards.filter(card => card.gone);
+        if (!gone.length)
+            return;
+        this._cards = this._cards.filter(card => !card.gone);
+        gone.forEach(({actor, spring}) => {
+            spring.stop();
+            actor.destroy();
+        });
+        this._countNotifications();
     }
 
     /** Takes everything down at once. */
     _clear() {
-        if (this._tick)
-            GLib.source_remove(this._tick);
-        this._tick = 0;
+        this._stopWatch();
+        this._resting = false;
         this._media?.disconnectObject(this);
         Main.messageTray.disconnectObject(this);
         Main.messageTray.getSources().forEach(source => source.disconnectObject(this));
         this._cards.forEach(card => card.spring.stop());
         this._cards = [];
-        if (this.actor)
-            Main.messageTray.bannerBlocked = false;
         this._destroyLayer();
     }
 
     _build() {
-        this._createLayer();
+        this._createLayer(null, undefined, true);
         const {width, height} = this._monitor;
         const top = Main.panel.height;
         this._list = new St.BoxLayout({
@@ -100,11 +174,12 @@ export class NotificationCenter extends Overlay {
         // The scrolled box cuts off whatever is in its own padding, so the padded list sits one level deeper.
         const scrolled = new St.BoxLayout();
         scrolled.add_child(this._list);
-        this.actor.add_child(new St.ScrollView({
+        this._scroll = new St.ScrollView({
             x: width - COLUMN - MARGIN - ROOM, y: top, width: COLUMN + MARGIN + ROOM, height: height - top,
             hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.EXTERNAL,
             child: scrolled,
-        }));
+        });
+        this.actor.add_child(this._scroll);
         this._list.set({reactive: true, x_expand: true});
         this._list.connect('button-press-event', (_a, event) => {        // the gaps count as empty space
             if (global.stage.get_event_actor(event) !== this._list)
@@ -129,7 +204,6 @@ export class NotificationCenter extends Overlay {
             (_s, notification) => this._addNotification(notification, true), this);
         sources.forEach(watch);
         Main.messageTray.connectObject('source-added', (_t, source) => watch(source), this);
-        Main.messageTray.bannerBlocked = true;           // new ones turn up here instead
         this._countNotifications();
 
         this._addWidgets();
@@ -171,10 +245,11 @@ export class NotificationCenter extends Overlay {
             : null;
         const card = this._addMessage(new NotificationMessage(notification), next);
         card.notification = notification;
-        notification.acknowledged = true;
         card.message.connect('close', () => this._remove(card));
-        if (first) {
+        if (first)
             this._countNotifications();
+        if (first && this.isOpen) {
+            notification.acknowledged = true;
             card.spring.to(0, {response: 0.5, damping: 0.82});
         }
     }
@@ -188,7 +263,7 @@ export class NotificationCenter extends Overlay {
         if (!this._cards.includes(card))
             return;
         card.gone = true;
-        if (!this.isOpen)              // already leaving with all the others
+        if (!this.isOpen)              // out of sight, or leaving with all the others
             return;
         this._cards.splice(this._cards.indexOf(card), 1);
         this._countNotifications();
@@ -233,19 +308,15 @@ export class NotificationCenter extends Overlay {
         add(day);
 
         const clock = new St.Bin({style_class: `mm-widget ${GLASS}`, width: half, height: half});
-        clock.child = new St.DrawingArea({width: half - 32, height: half - 32});
-        clock.child.connect('repaint', area => {
+        this._clock = clock.child = new St.DrawingArea({width: half - 32, height: half - 32});
+        this._clock.connect('repaint', area => {
             const cr = area.get_context();
             drawFace(cr, ...area.get_surface_size(), GLib.DateTime.new_now_local());
             cr.$dispose();
         });
         add(clock);
-        this._tick = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            clock.child.queue_repaint();
-            return GLib.SOURCE_CONTINUE;
-        });
 
-        const calendar = new Calendar();
+        const calendar = this._calendar = new Calendar();
         events.follow(calendar);
         calendar.setEventSource(events);
         calendar.x_align = Clutter.ActorAlign.CENTER;

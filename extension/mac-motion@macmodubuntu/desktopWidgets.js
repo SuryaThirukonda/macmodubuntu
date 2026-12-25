@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {WorkspaceBackground} from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
 import {GLASS} from './overlay.js';
+import {Snapshot} from './snapshot.js';
 import {Spring, clamp01} from './spring.js';
 import {WidgetEditor} from './widgetEditor.js';
 import {WidgetGallery} from './widgetGallery.js';
@@ -215,8 +216,12 @@ export class DesktopWidgets {
         WorkspaceBackground.prototype._createWindows = function () {
             create.call(this);
             const widgets = copy(this._monitor);
-            if (widgets)
+            if (widgets) {
                 this.add_child(widgets);
+                const picture = new Snapshot(this._monitor);
+                this.add_effect(picture);
+                ['loaded', 'changed'].forEach(signal => this._bgManager.connect(signal, () => picture.refresh()));
+            }
         };
 
         this._settings.connectObject('changed::desktop-widgets', () => !this._saving && this._rebuild(),

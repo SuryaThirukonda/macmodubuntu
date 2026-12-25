@@ -120,6 +120,10 @@ export default class MacMotion extends Extension {
                 };
                 // The dock and everything else that brings up a window says this too.
                 overview.hide = () => {
+                    // Ubuntu's desktop icons "bring up" the front window by themselves after every change of
+                    // desktop, which must not close Mission Control. Nobody chose a window then.
+                    if (this.missionControl.isOpen && new Error().stack.includes('/ding@'))
+                        return;
                     this.missionControl.close(global.display.focus_window);
                     prototype.hide.call(overview);
                 };

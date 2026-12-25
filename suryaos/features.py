@@ -235,7 +235,7 @@ SECTIONS = {
         motion('notification-center', 'Notification Center', 'Click the clock.'),
         motion('banners', 'Notifications slide in from the right', 'Drag one aside to put it away.'),
         motion('search', 'Search', 'Super+Space: apps, files, sums, and questions for Claude.'),
-        motion('genie', 'Genie effect', 'Windows pour into the dock when they are minimized.'),
+        motion('genie', 'Genie effect', 'Windows pour into the dock when they are minimized, and open from their middle.'),
         motion('dock-hop', 'Apps hop in the dock while they open', ''),
     ],
     'glass': [

@@ -119,7 +119,7 @@ runs as part of the desktop, so only add files you trust.
 | `Super+Space`, or the magnifier in the bar | Search: apps, files, sums, units, commands, copied text |
 | `Ctrl+1` to `Ctrl+4` in search | Only apps, files, commands or copied text |
 | `Tab` in search | Ask Claude what you typed |
-| `Super`, or three fingers up | Mission Control. Drag windows onto another desktop, or start typing to search |
+| `Super`, or three fingers up | Mission Control, with minimized windows too. Drag windows onto another desktop, or start typing to search |
 | Three fingers down, or a click on the front app in the dock | That app's windows |
 | Three fingers sideways | The next desktop |
 | Pinch with four fingers, or spread them | All apps, or the desktop |
@@ -168,7 +168,6 @@ switch it off in suryaOS, and Power Saver does it by itself. Installed, everythi
 
 ## Known gaps
 
-- Mission Control leaves out minimized windows, as on a Mac. The view of one app's windows shows them.
 - Desktops can't be put in another order.
 - The notification center doesn't open with a two-finger swipe from the edge of the touchpad.
 - Of the app windows, only Files is see-through.

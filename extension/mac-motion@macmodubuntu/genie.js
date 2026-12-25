@@ -1,4 +1,5 @@
-// Genie minimize. A shader works out, for every pixel on screen, which part of the window shows
+// Windows coming and going. Opening: a window comes up from its middle, already near its size.
+// Genie minimize: a shader works out, for every pixel on screen, which part of the window shows
 // there: first the bottom edge is pulled into the dock icon, then the rest is drawn down after it.
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
@@ -10,6 +11,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Tween} from './spring.js';
 
 const SECONDS = 0.56;
+const OPENING = {scale: 0.9, duration: 220, mode: Clutter.AnimationMode.EASE_OUT_CUBIC};
 const TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG];
 
 const DECLARATIONS = `
@@ -102,6 +104,7 @@ export class Genie {
                 this._run(actor, false, () => wm.completed_minimize(actor))),
             wm.connect('unminimize', (_wm, actor) =>
                 this._run(actor, true, () => wm.completed_unminimize(actor))),
+            wm.connect('map', (_wm, actor) => this._open(actor)),
             wm.connect('kill-window-effects', (_wm, actor) => this._running.get(actor)?.()),
             wm.connect('destroy', (_wm, actor) => {
                 this._skip.delete(actor);
@@ -115,6 +118,19 @@ export class Genie {
         this._skip.clear();
         this._ids.forEach(id => this._wm.disconnect(id));
         this._blocked.forEach(id => GObject.signal_handler_unblock(this._wm, id));
+    }
+
+    /** GNOME's own handler has just made the window tiny, to let it grow out of its bottom edge. */
+    _open(actor) {
+        if (!Main.wm._mapping.has(actor))
+            return;
+        const {scale, ...how} = OPENING;
+        actor.set_pivot_point(0.5, 0.5);
+        actor.set_scale(scale, scale);
+        actor.ease = params => {
+            delete actor.ease;
+            actor.ease({...params, ...how});
+        };
     }
 
     _run(actor, opening, completed) {
